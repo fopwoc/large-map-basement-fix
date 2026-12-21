@@ -20,20 +20,27 @@ Two consecutive offline Linux dedicated server restarts with Real USA 0.9.6 and 
 
 ## Development
 
-JDK 25 matches the game's runtime. The build also needs Git, Bash, zip, shasum and Python 3.10+ for binary comparisons. CI uses small API fixtures. Only the two patch classes go into the JAR.
+From a Git checkout, run `docker compose run --rm --build build` or use `./gradlew build` with JDK 25. The wrapper verifies the Gradle distribution checksum. Project Zomboid 42.23 uses Java 25.
+
+- `./gradlew test` runs the coordinate tests. The minimal game and ZombieBuddy API doubles under `src/test/java` also allow CI to compile the patch without distributing either dependency.
+- `build/libs` contains the patch JAR and its source JAR.
+- `build/distributions` contains the installable mod ZIP and Workshop ZIP. The staging folder is `build/workshop`. Both packages include the patch sources under `42/src`. Tests, build tools and the Gradle wrapper stay out of both packages.
+- `.workshopignore` excludes development files when browsing the checkout with ZBetterWorkshopUpload. The Gradle packages use an explicit list of files.
+
+### Local integration test
+
+With `PZ_JAVA` set, the patch compiles against the installed `projectzomboid.jar` and `ZombieBuddy.jar`. Setting `BASEMENT_SAVE` adds the read-only save replay to `check`. The expected count below applies only to the reference Real USA world.
 
 ```sh
-./build.sh
-cat build/latest
+PZ_JAVA=/path/to/game BASEMENT_SAVE=/path/to/map_basements.bin EXPECTED_REPAIRS=13555 ./gradlew build
 ```
 
-For a local integration test, PZ_JAVA points to the directory containing projectzomboid.jar and ZombieBuddy.jar. BASEMENT_SAVE is a read-only input. EXPECTED_REPAIRS depends on the world. The example uses the Real USA test world.
+For a separate comparison after server restarts, `python3 tools/compare_meta.py initial/map_meta.bin first/map_meta.bin second/map_meta.bin` checks room and building records per cell, including duplicate IDs. Use `cmp` to check the entire file. Python is optional.
 
-```sh
-PZ_JAVA=/path/to/game BASEMENT_SAVE=/path/to/map_basements.bin EXPECTED_REPAIRS=13555 ./build.sh
-python3 tools/compare_meta.py initial/map_meta.bin first/map_meta.bin second/map_meta.bin
-```
+### Releases
 
-The comparison checks room and building IDs and their state in each cell. A whole-file comparison also covers the remaining metadata. Tagged builds prepare a draft release. Signed files are attached locally after the tested JAR passes the class comparison with TESTED_JAR set to its path. Signing keys stay outside CI.
+A clean tagged checkout uses the Git tag as its version. Other builds use the short commit hash and mark uncommitted changes. CI produces unsigned artifacts and opens a draft for a release tag.
+
+Signing happens outside CI. With the tested JAR and its matching `.jar.zbs` file stored together outside the build directory, run `TESTED_JAR=/path/to/signed.jar ./gradlew build` with the same JDK and game libraries. Packaging requires a byte-for-byte match. The detached signature needs separate verification before publication.
 
 [License](LICENSE) · [Third-party material](THIRD_PARTY.md)

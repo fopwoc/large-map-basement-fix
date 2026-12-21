@@ -1,4 +1,4 @@
-package fopwoc.basements;
+package io.github.fopwoc.pzbasementsfix;
 
 import java.util.ArrayList;
 import java.util.List;

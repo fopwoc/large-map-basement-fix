@@ -7,3 +7,6 @@
 *.der
 *.pem
 __pycache__/
+.gradle/
+buildSrc/build/
+!gradle/wrapper/gradle-wrapper.jar

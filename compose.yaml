@@ -1,0 +1,8 @@
+services:
+  build:
+    build: .
+    volumes:
+      - .:/workspace
+      - gradle:/root/.gradle
+volumes:
+  gradle:
