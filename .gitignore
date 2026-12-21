@@ -1,12 +1,11 @@
-/build/
 .DS_Store
 .idea/
+.gradle/
+build/
 *.jar
+!java/gradle/wrapper/gradle-wrapper.jar
 *.zbs
 *.bin
 *.der
 *.pem
 __pycache__/
-.gradle/
-buildSrc/build/
-!gradle/wrapper/gradle-wrapper.jar

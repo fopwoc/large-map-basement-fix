@@ -18,29 +18,50 @@ The server log reports the placement count, building count and number of correct
 
 Two consecutive offline Linux dedicated server restarts with Real USA 0.9.6 and ZombieBuddy 2.3.4 preserved both map_meta.bin and map_basements.bin byte for byte. The baseline lost 21,665 room IDs and 13,082 building IDs. The patched runs preserved all 882,331 room records and 137,907 building records. Testing covered one world without connected players. Other maps and multi-level procedural basements remain unverified.
 
-## Development
+## Building the mod
 
-From a Git checkout, run `docker compose run --rm --build build` or use `./gradlew build` with JDK 25. The wrapper verifies the Gradle distribution checksum. Project Zomboid 42.23 uses Java 25.
+The repository root is the mod directory. The Java project lives in `java/`. A build writes `libs/LargeMapBasementFix.jar` where `42/mod.info` expects it. Build in a separate copy to avoid replacing an installed JAR and its signature.
 
-- `./gradlew test` runs the coordinate tests. The minimal game and ZombieBuddy API doubles under `src/test/java` also allow CI to compile the patch without distributing either dependency.
-- `build/libs` contains the patch JAR and its source JAR.
-- `build/distributions` contains the installable mod ZIP and Workshop ZIP. The staging folder is `build/workshop`. Both packages include the patch sources under `42/src`. Tests, build tools and the Gradle wrapper stay out of both packages.
-- `.workshopignore` excludes development files when browsing the checkout with ZBetterWorkshopUpload. The Gradle packages use an explicit list of files.
-
-### Local integration test
-
-With `PZ_JAVA` set, the patch compiles against the installed `projectzomboid.jar` and `ZombieBuddy.jar`. Setting `BASEMENT_SAVE` adds the read-only save replay to `check`. The expected count below applies only to the reference Real USA world.
+The game uses JDK 25. To build from a Git checkout, run these commands from the mod root.
 
 ```sh
+cd java
+./gradlew build
+```
+
+Alternatively, run `docker compose run --rm --build build` from `java/`. The container uses the parent directory as the mod root.
+
+### Rebuilding from the Workshop download
+
+The download includes the sources, tests, build scripts and wrapper configuration. Only the Git checkout includes the Gradle wrapper JAR. With JDK 25 and Gradle 9.9.4 installed, run the following from a copy of the mod directory.
+
+```sh
+cd java
+gradle build
+```
+
+The build reads `42/identity` when Git history is absent. The resulting JAR is unsigned. The original signature only applies to the exact binary that was signed.
+
+### Tests and packages
+
+- `./gradlew test` runs the coordinate tests. The minimal API doubles in `java/src/test/java` let CI compile the patch without distributing game files.
+- `java/build/libs` contains the versioned JAR and source JAR.
+- `java/build/distributions` contains the mod and Workshop ZIPs. The upload directory is `java/build/workshop`.
+- Both ZIPs preserve the mod layout. The packaging task applies the filename exclusions in `.workshopignore` to the selected source and documentation directories.
+
+With `PZ_JAVA` set, the patch compiles against the installed `projectzomboid.jar` and `ZombieBuddy.jar`. Setting `BASEMENT_SAVE` adds a read-only replay to `check`. The expected count below applies only to the reference Real USA world.
+
+```sh
+cd java
 PZ_JAVA=/path/to/game BASEMENT_SAVE=/path/to/map_basements.bin EXPECTED_REPAIRS=13555 ./gradlew build
 ```
 
-For a separate comparison after server restarts, `python3 tools/compare_meta.py initial/map_meta.bin first/map_meta.bin second/map_meta.bin` checks room and building records per cell, including duplicate IDs. Use `cmp` to check the entire file. Python is optional.
+From the mod root, `python3 tools/compare_meta.py initial/map_meta.bin first/map_meta.bin second/map_meta.bin` compares room and building records after server restarts, including duplicate IDs. Use `cmp` for the whole file. Python is optional.
 
 ### Releases
 
 A clean tagged checkout uses the Git tag as its version. Other builds use the short commit hash and mark uncommitted changes. CI produces unsigned artifacts and opens a draft for a release tag.
 
-Signing happens outside CI. With the tested JAR and its matching `.jar.zbs` file stored together outside the build directory, run `TESTED_JAR=/path/to/signed.jar ./gradlew build` with the same JDK and game libraries. Packaging requires a byte-for-byte match. The detached signature needs separate verification before publication.
+Signing happens outside CI. With the tested JAR and its matching `.jar.zbs` file stored together outside the mod tree, run `TESTED_JAR=/path/to/signed.jar ./gradlew build` in `java/` with the same JDK and game libraries. Packaging requires a byte-for-byte match. The detached signature needs separate verification before publication.
 
 [License](LICENSE) · [Third-party material](THIRD_PARTY.md)

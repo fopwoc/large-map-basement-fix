@@ -3,7 +3,8 @@ plugins { java }
 // Project Zomboid 42.23 loads Java 25 bytecode.
 tasks.withType<JavaCompile>().configureEach { options.release = 25 }
 
-val identity by lazy { BuildIdentity.read(providers) }
+val modRoot = rootDir.parentFile
+val identity by lazy { BuildIdentity.read(providers, modRoot) }
 version = identity.version()
 repositories { mavenCentral() }
 dependencies {
@@ -58,7 +59,8 @@ val binary = tasks.jar.flatMap { it.archiveFile }
 val tested = providers.environmentVariable("TESTED_JAR").orNull?.let { file(it) }
 val releaseFiles = tasks.register<Sync>("releaseFiles") {
     dependsOn(tasks.check)
-    into(layout.buildDirectory.dir("payload"))
+    into(modRoot.resolve("libs"))
+    preserve { exclude("$modId.jar", "$modId.jar.zbs") }
     from(binary) { rename { "$modId.jar" } }
     if (tested != null) {
         inputs.file(tested)
@@ -73,27 +75,31 @@ val releaseFiles = tasks.register<Sync>("releaseFiles") {
     }
 }
 
-// Only runtime files and the patch source belong in the game directory.
+// Keep the installed tree in the same layout as the checkout. Restrict the
+// input roots so a local key, save or unrelated JAR cannot enter the upload.
+val ignored = modRoot.resolve(".workshopignore").readLines()
+    .map(String::trim).filter { it.isNotEmpty() && !it.startsWith("#") }
 val mod = tasks.register<Sync>("stageMod") {
     into(layout.buildDirectory.dir("mod/$modId"))
-    from("common") { into("common") }
-    into("42") {
-        from("42/mod.info") {
-            val label = project.version.toString()
-            inputs.property("modVersion", label)
-            filter { line -> if (line == "id=$modId") "$line\nmodversion=$label" else line }
-        }
-        from(writeIdentity)
-        from("COPYRIGHT", "LICENSE", "THIRD_PARTY.md")
-        from(main.allJava) { into("src") }
-        from(releaseFiles) { into("media/java") }
+    from(modRoot) {
+        include("42/**", "common/**", "COPYRIGHT", "LICENSE", "*.md", "tools/compare_meta.py")
+        exclude("42/identity")
+        include(".workshopignore", "workshop.txt")
+        include("java/src/**", "java/buildSrc/src/**", "java/*.gradle.kts", "java/gradle/**",
+            "java/gradlew", "java/gradle.properties", "java/Dockerfile", "java/compose.yaml", "java/.dockerignore")
+        ignored.forEach { exclude("**/$it", "**/$it/**") }
+    }
+    from(writeIdentity) { into("42") }
+    from(releaseFiles) {
+        include("$modId.jar", "$modId.jar.zbs")
+        into("libs")
     }
 }
 val workshop = tasks.register<Sync>("stageWorkshop") {
     into(layout.buildDirectory.dir("workshop"))
     from(mod) { into("Contents/mods/$modId") }
-    from("workshop.txt")
-    from("common/poster.png") { rename { "preview.png" } }
+    from(modRoot.resolve("workshop.txt"))
+    from(modRoot.resolve("common/poster.png")) { rename { "preview.png" } }
 }
 val modZip = tasks.register<Zip>("modZip") {
     archiveClassifier = "mod"

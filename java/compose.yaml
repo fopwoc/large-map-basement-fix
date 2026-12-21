@@ -1,8 +1,9 @@
+name: large-map-basement-fix
 services:
   build:
     build: .
     volumes:
-      - .:/workspace
+      - ..:/workspace
       - gradle:/root/.gradle
 volumes:
   gradle:
