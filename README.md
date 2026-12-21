@@ -1,5 +1,8 @@
 # Large Map Basement Fix
 
+[![CI](https://github.com/fopwoc/large-map-basement-fix/actions/workflows/ci.yml/badge.svg)](https://github.com/fopwoc/large-map-basement-fix/actions/workflows/ci.yml)
+[![Steam Workshop](https://img.shields.io/badge/Workshop-384F6F?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3860433846)
+
 <img src="common/poster.png" width="160" align="right" alt="Large Map Basement Fix">
 
 A [ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) patch for Project Zomboid 42.23.0. It keeps procedural basement rooms in their original locations after a world reload on large maps such as [Real USA](https://steamcommunity.com/sharedfiles/filedetails/?id=3829712469).
