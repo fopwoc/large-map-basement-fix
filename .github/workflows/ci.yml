@@ -51,18 +51,68 @@ jobs:
     if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Prepare release for locally signed files
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned-build
+          path: unsigned
+      - name: Collect tested binaries and sources
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          prefix="LargeMapBasementFix-$GITHUB_REF_NAME"
+          mkdir release
+          cp "unsigned/libs/$prefix.jar" "unsigned/distributions/$prefix-mod.zip" \
+            "unsigned/distributions/$prefix-workshop.zip" release/
+          git archive --prefix="$prefix/" --format=zip -o "release/$prefix-sources.zip" HEAD
+          previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          git log --format='- %s (%h)' "${previous:+$previous..}HEAD" > "$RUNNER_TEMP/notes.md"
+      # Only this step receives the key. It never runs project code or Gradle.
+      - name: Sign the JAR for ZombieBuddy
+        env:
+          ZBS_PRIVATE_KEY: ${{ secrets.ZBS_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          jar="release/LargeMapBasementFix-$GITHUB_REF_NAME.jar"
+          steam_id=76561198072059012
+          digest=$(sha256sum "$jar" | cut -d' ' -f1)
+          printf 'ZBS:%s:%s' "$steam_id" "$digest" > "$RUNNER_TEMP/message"
+          printf '%s' "$ZBS_PRIVATE_KEY" | base64 --decode | \
+            openssl pkeyutl -sign -rawin -inkey /dev/stdin -keyform DER \
+              -in "$RUNNER_TEMP/message" -out "$RUNNER_TEMP/signature"
+          signature=$(od -An -v -tx1 "$RUNNER_TEMP/signature" | tr -d ' \n')
+          printf 'ZBS\nSteamID64:%s\nSignature:%s\n' "$steam_id" "$signature" > "$jar.zbs"
+      - name: Attach signature to the tested packages
+        run: |
+          set -euo pipefail
+          prefix="LargeMapBasementFix-$GITHUB_REF_NAME"
+          jar="$PWD/release/$prefix.jar"
+          for variant in mod workshop; do
+            archive="$PWD/release/$prefix-$variant.zip"
+            path=LargeMapBasementFix/libs/LargeMapBasementFix.jar
+            if [[ "$variant" == workshop ]]; then path="Contents/mods/$path"; fi
+            unzip -p "$archive" "$path" | cmp "$jar" -
+            install -Dm644 "$jar.zbs" "$RUNNER_TEMP/$path.zbs"
+            (cd "$RUNNER_TEMP" && zip -qX "$archive" "$path.zbs")
+            unzip -p "$archive" "$path.zbs" | cmp "$jar.zbs" -
+          done
+          (cd release && sha256sum -- LargeMapBasementFix-* > SHA256SUMS)
+      - uses: actions/attest@v4
+        with:
+          subject-path: 'release/*'
+      - name: Publish signed release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git merge-base --is-ancestor HEAD origin/main
-          previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
-          git log --format='- %s (%h)' "${previous:+$previous..}HEAD" > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

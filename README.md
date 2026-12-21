@@ -63,8 +63,18 @@ From the mod root, `python3 tools/compare_meta.py initial/map_meta.bin first/map
 
 ### Releases
 
-A clean tagged checkout uses the Git tag as its version. Other builds use the short commit hash and mark uncommitted changes. CI produces unsigned artifacts and opens a draft for a release tag.
+A clean tagged checkout uses the Git tag as its version. Other builds use the short commit hash and mark uncommitted changes. Starting with 0.2.1, the release job signs the tested JAR with the ZombieBuddy key in the protected GitHub environment. It adds the detached signature to both ZIPs and publishes GitHub build attestations. The Workshop upload uses the signed Workshop ZIP from that release.
 
-Signing happens outside CI. With the tested JAR and its matching `.jar.zbs` file stored together outside the mod tree, run `TESTED_JAR=/path/to/signed.jar ./gradlew build` in `java/` with the same JDK and game libraries. Packaging requires a byte-for-byte match. The detached signature needs separate verification before publication.
+To verify a downloaded JAR against its release tag, replace the example version with the one being checked.
+
+```sh
+version=0.2.1
+gh attestation verify "LargeMapBasementFix-$version.jar" \
+  --repo fopwoc/large-map-basement-fix \
+  --signer-workflow fopwoc/large-map-basement-fix/.github/workflows/ci.yml \
+  --source-ref "refs/tags/$version"
+```
+
+The same command works with the installed `libs/LargeMapBasementFix.jar` or the downloaded Workshop ZIP.
 
 [License](LICENSE) · [Third-party material](THIRD_PARTY.md)
