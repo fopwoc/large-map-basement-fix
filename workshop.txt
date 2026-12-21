@@ -2,8 +2,6 @@ version=1
 title=Large Map Basement Fix
 description=Large Map Basement Fix is a compatibility patch for multiplayer servers running large maps such as [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829712469]Real USA[/url]. It keeps procedurally generated basement rooms in their original locations after a world reload. It requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853]ZombieBuddy[/url] 2.3.4 or later.
 description=
-description=[b]A full world backup is needed before the first launch.[/b] The signed JAR needs approval in ZombieBuddy on the machine that loads the world. In multiplayer, this is the server. There are no sandbox settings.
-description=
 description=[h2]How the fix works[/h2]
 description=Beyond tile 32,767 on either axis, the game can load basement rooms in the wrong map cell. The log may show [i]invalid room metaID[/i] or [i]invalid building metaID[/i] while reading map_meta.bin.
 description=
@@ -16,8 +14,6 @@ description=
 description=[hr][/hr]
 description=
 description=Large Map Basement Fix — патч совместимости для серверов мультиплеера с большими картами вроде [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829712469]Real USA[/url]. Он сохраняет расположение комнат в процедурно сгенерированных подвалах после повторной загрузки мира. Для работы нужен [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853]ZombieBuddy[/url] версии 2.3.4 или новее.
-description=
-description=[b]Перед первым запуском нужна полная резервная копия мира.[/b] Подписанный JAR нужно одобрить в ZombieBuddy на машине, которая загружает мир. В мультиплеере это сервер. Настроек в песочнице нет.
 description=
 description=[h2]Как работает исправление[/h2]
 description=Если хотя бы одна координата комнаты превышает 32 767 тайлов, игра может загрузить её в другой ячейке карты. При чтении map_meta.bin в логе могут появиться ошибки [i]invalid room metaID[/i] или [i]invalid building metaID[/i].
