@@ -1,0 +1,9 @@
+/build/
+.DS_Store
+.idea/
+*.jar
+*.zbs
+*.bin
+*.der
+*.pem
+__pycache__/

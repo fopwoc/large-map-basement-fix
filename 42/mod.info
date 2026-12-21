@@ -1,0 +1,11 @@
+name=Large Map Basement Fix
+id=LargeMapBasementFix
+author=fopwoc
+description=Restores full world coordinates for procedural basement rooms before map metadata loads. Tested on Project Zomboid 42.23.0 with Real USA. Requires ZombieBuddy.
+require=\ZombieBuddy
+versionMin=42.23.0
+javaJarFile=media/java/LargeMapBasementFix.jar
+javaPkgName=fopwoc.basements
+ZBVersionMin=2.3.4
+poster=poster.png
+icon=icon.png

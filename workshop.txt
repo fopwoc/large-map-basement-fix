@@ -1,0 +1,27 @@
+version=1
+title=Large Map Basement Fix
+description=Keeps procedural basements in the right place after a world reload on large maps such as [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829712469]Real USA[/url].
+description=
+description=Beyond tile 32,767 on either axis, Project Zomboid can load basement rooms in the wrong cell. The log may show [i]invalid room metaID[/i] or [i]invalid building metaID[/i] while reading map_meta.bin. This patch restores the room coordinates before the game loads the saved state. Basement generation and the save format stay unchanged.
+description=
+description=[h2]Installation and saves[/h2]
+description=Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853]ZombieBuddy[/url] 2.3.4 or later on the machine loading the world. For a dedicated server, the server needs the Java patch. The signed JAR requires approval in ZombieBuddy.
+description=
+description=[b]A full world backup is essential.[/b] If an earlier save has already discarded room or building state, recovery requires a backup from before the affected reload. Removing the patch can bring the problem back.
+description=
+description=Tested on Project Zomboid 42.23.0 with Real USA 0.9.6. Two consecutive dedicated server restarts preserved both map files byte for byte. No players were connected. Other maps and multi-level procedural basements remain untested.
+description=
+description=[url=https://github.com/fopwoc/large-map-basement-fix]Source code[/url] · [url=https://github.com/fopwoc/large-map-basement-fix/releases/latest]Signed JAR and checksums[/url]
+description=
+description=[h2]Русский[/h2]
+description=На больших картах вроде Real USA после перезапуска мира процедурные подвалы могут оказаться в другой ячейке. Это происходит, когда хотя бы одна координата комнаты превышает 32 767 тайлов. В логе появляются ошибки [i]invalid room metaID[/i] или [i]invalid building metaID[/i] при чтении map_meta.bin.
+description=
+description=Мод восстанавливает координаты комнат до загрузки их состояния. Генерация подвалов и формат сохранения остаются прежними.
+description=
+description=Для работы нужен ZombieBuddy версии 2.3.4 или новее на машине, которая загружает мир. При игре на выделенном сервере Java-патч должен работать на сервере. Для загрузки подписанного JAR нужно подтверждение в ZombieBuddy.
+description=
+description=[b]Перед первым запуском нужна полная резервная копия мира.[/b] Если игра уже сохранила мир с потерянными данными, для восстановления нужна копия до проблемной загрузки. После отключения патча ошибка может повториться.
+description=
+description=Проверено на Project Zomboid 42.23.0 с Real USA 0.9.6. После двух перезапусков выделенного сервера оба файла карты побайтово совпали с исходными. В тесте не было подключённых игроков. Другие карты и многоуровневые процедурные подвалы пока не проверены.
+tags=Build 42;
+visibility=public

@@ -1,0 +1,60 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+    tags: ['*.*.*']
+    paths-ignore: ['**/*.md', LICENSE, COPYRIGHT]
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**/*.md', LICENSE, COPYRIGHT]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check release ancestry
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Compile and test
+        id: build
+        run: |
+          bash build.sh
+          echo "dist=$(cat build/latest)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-build
+          path: ${{ steps.build.outputs.dist }}
+          retention-days: 5
+          if-no-files-found: error
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare release for locally signed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          git log --format='- %s (%h)' "${previous:+$previous..}HEAD" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
